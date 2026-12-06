@@ -294,6 +294,63 @@
       font-size: 0.98rem;
     }
 
+    /* Origin Photo -> 3D Side-by-Side */
+    .origin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .origin-card {
+      margin: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--bg-elev);
+      border: 1px solid var(--line-strong);
+      display: flex;
+      flex-direction: column;
+    }
+    .origin-media {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #0a0d12;
+      overflow: hidden;
+      border: 0;
+      padding: 0;
+      width: 100%;
+      cursor: zoom-in;
+    }
+    .origin-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .origin-media.contain img {
+      object-fit: contain;
+      background: #f6f7fa;
+    }
+    .origin-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(12, 15, 21, 0.86);
+      border: 1px solid var(--line-strong);
+      color: #f8fafc;
+      pointer-events: none;
+    }
+    .origin-badge.photo { color: var(--three-soft); border-color: rgba(251, 191, 36, 0.55); }
+    .origin-badge.result { color: var(--blender-soft); border-color: rgba(45, 147, 255, 0.55); }
+    .origin-foot {
+      padding: 14px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
     /* Before / After Slider */
     .compare-stage {
       --pos: 50%;
@@ -784,6 +841,7 @@
       .hero-head { grid-template-columns: 1fr; gap: 16px; }
       .nav a:not(.nav-cta) { display: none; }
       .plate-half { grid-column: span 12; }
+      .origin-grid { grid-template-columns: 1fr; }
       .demos-grid { grid-template-columns: 1fr; }
       .stage-row { grid-template-columns: 1fr; gap: 12px; }
       .stage-thumb { max-width: 340px; }
@@ -810,6 +868,7 @@
       </a>
       <nav class="nav" aria-label="Навигация по витрине">
         <a href="#cinema">Кинозал</a>
+        <a href="#origin">С чего началось</a>
         <a href="#compare">Было / Стало</a>
         <a href="#behind-the-scenes">За ширмой</a>
         <a href="#demos">3D в браузере</a>
@@ -884,6 +943,66 @@
               <a href="https://github.com/Matvey77/ai-makes-3d-movies/releases/tag/v1.0" target="_blank" rel="noopener">Мастера без сжатия (Release v1.0)</a>
             </span>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORIGIN PHOTO TO 3D -->
+    <section class="block" id="origin">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>С чего всё началось: одно реальное фото из ТЦ</h2>
+          <p class="sec-desc">Весь проект вырос из одного обычного снимка на телефон. ИИ-агенты сами разобрали сцену и перенесли в 3D-код кота в наушниках, колпаки-диафрагмы, мальчика, киоск, зелёную стену и даже отражение <code class="mono">COACH</code> на плитке.</p>
+        </div>
+
+        <div class="origin-grid">
+          <figure class="origin-card">
+            <button class="origin-media" data-zoom="./assets/media/origin-photo.jpg" data-title="Исходное реальное фото из ТЦ (точка отсчёта)">
+              <img src="./assets/media/origin-photo.jpg" alt="Исходная фотография мальчика на синем электромобиле-коте в торговом центре" />
+              <span class="origin-badge photo">00 · ИСХОДНОЕ ФОТО ИЗ ТЦ</span>
+            </button>
+            <figcaption class="origin-foot">Единственный визуальный референс — снимок из торгового центра (EXIF и метаданные удалены).</figcaption>
+          </figure>
+
+          <figure class="origin-card">
+            <button class="origin-media" id="origin-result-btn" data-zoom="./assets/media/stages/stage2_cat_threejs.jpg" data-title="Результат воссоздания в 3D (Three.js r187)">
+              <img id="origin-result-img" src="./assets/media/stages/stage2_cat_threejs.jpg" alt="Воссозданная ИИ-агентами 3D-сцена по исходной фотографии" />
+              <span class="origin-badge result" id="origin-result-badge">02 · ЖИВОЕ 3D (THREE.JS r187)</span>
+            </button>
+            <figcaption class="origin-foot" id="origin-result-note">Повторён ракурс ¾, LED-наушники, колпаки колёс, кроссовки, принт футболки, киоск и отражения плитки — 100% из кода.</figcaption>
+          </figure>
+        </div>
+
+        <div class="shot-bar">
+          <div class="shot-pills" role="group" aria-label="Сравнить исходное фото с этапами 3D">
+            <button class="pill-btn origin-tab" aria-pressed="false"
+              data-src="./assets/media/stages/stage1_cat_v1.png"
+              data-badge="01 · ПЕРВАЯ МОДЕЛЬ (CAD / FORMA)"
+              data-contain="true"
+              data-title="Этап 01: Первая CAD-модель по фото (Forma, 61 деталь)"
+              data-note="Первая проба в инженерном CAD (Forma): 61 замкнутая деталь по одному фото — точную форму поймали, но не хватило художественного света и анимации.">
+              01 · CAD (Forma)
+            </button>
+            <button class="pill-btn origin-tab" aria-pressed="true"
+              data-src="./assets/media/stages/stage2_cat_threejs.jpg"
+              data-badge="02 · ЖИВОЕ 3D (THREE.JS r187)"
+              data-contain="false"
+              data-title="Этап 02: Интерактивная 3D-сцена в браузере (Three.js r187)"
+              data-note="Повторён ракурс ¾, LED-наушники, колпаки колёс, кроссовки, принт футболки, киоск и отражения плитки — 100% из кода.">
+              02 · Живой Three.js
+            </button>
+            <button class="pill-btn origin-tab" aria-pressed="false"
+              data-src="./assets/media/compare/s6_blender.jpg"
+              data-badge="03 · МУЛЬТФИЛЬМ (BLENDER 5.3)"
+              data-contain="false"
+              data-title="Этап 03: Финальный кадр мультфильма (Blender 5.3 + HyperFrames)"
+              data-note="Финальный 3D-мультфильм в Blender 5.3 EEVEE Raytracing: сцена ожила на 720 кадров с сюжетом, 16-костным ригом мамы, светом и музыкой.">
+              03 · Мультфильм Blender 5.3
+            </button>
+          </div>
+          <button class="pill-btn" data-zoom="./assets/media/origin-to-movie.png" data-title="Полная 4-кадровая трансформация: 1 фото → 3D-мультфильм">
+            Открыть всю цепочку (4 кадра)
+          </button>
         </div>
       </div>
     </section>
@@ -1172,6 +1291,25 @@
           if (prevTime > 0.2) player.currentTime = prevTime;
           if (wasPlaying) player.play().catch(() => {});
         }, { once: true });
+      });
+    });
+
+    // 1b. Origin Photo -> 3D Stage Switcher
+    const originImg = document.getElementById("origin-result-img");
+    const originBtn = document.getElementById("origin-result-btn");
+    const originBadge = document.getElementById("origin-result-badge");
+    const originNote = document.getElementById("origin-result-note");
+    const originTabs = Array.from(document.querySelectorAll(".origin-tab"));
+
+    originTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        originTabs.forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+        originImg.src = tab.dataset.src;
+        originBtn.dataset.zoom = tab.dataset.src;
+        originBtn.dataset.title = tab.dataset.title;
+        originBtn.classList.toggle("contain", tab.dataset.contain === "true");
+        originBadge.textContent = tab.dataset.badge;
+        originNote.textContent = tab.dataset.note;
       });
     });
 
