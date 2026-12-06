@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Русский мост и пролив Босфор Восточный — 3D (Forma)</title>
+  <style>
+    :root {
+      --panel: rgba(15, 24, 34, 0.82);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #eef3f8;
+      --muted: #9eb0c3;
+      --accent: #52a8e8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      background: #cfe0ed;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    .hud {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      width: 304px; padding: 14px 16px;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    }
+    .hud h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; letter-spacing: 0.01em; }
+    .hud .sub { font-size: 13px; color: var(--muted); line-height: 1.4; margin-bottom: 12px; }
+    .section-title {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin: 12px 0 6px;
+    }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--text);
+      padding: 7px 9px; border-radius: 8px; font-size: 13px;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+      text-align: left;
+    }
+    button:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.28); }
+    button.active { background: rgba(82,168,232,0.24); border-color: var(--accent); }
+    .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 13px; }
+    .layers label { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .layers input { accent-color: var(--accent); }
+    .stats {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted); line-height: 1.5;
+    }
+    .status-bar {
+      position: fixed; bottom: 14px; left: 16px; z-index: 10;
+      padding: 7px 12px; border-radius: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+    }
+    #fallback {
+      display: none; position: fixed; inset: 0; z-index: 20;
+      background: rgba(12,18,26,0.9); align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+    }
+    #fallback .box {
+      max-width: 460px; padding: 24px; border-radius: 14px;
+      background: #14202d; border: 1px solid var(--border);
+    }
+    #fallback code {
+      display: block; margin: 12px 0; padding: 10px; border-radius: 8px;
+      background: rgba(0,0,0,0.4); color: #9ad1ff; font-size: 12px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <aside class="hud">
+    <div style="margin-bottom:8px;"><a href="../../index.html#demos" style="color:#7dd3fc;text-decoration:none;font-size:12px;font-weight:600;">← Назад к витрине</a></div>
+    <h1>Русский мост • 3D-сцена</h1>
+    <div class="sub">Пролив Босфор Восточный, 3,2 × 3,2 км<br/>OSM + Copernicus 30 м → Forma-Pipe</div>
+
+    <div class="section-title">Ракурсы камеры</div>
+    <div class="presets">
+      <button data-view="overview" class="active">Общий вид</button>
+      <button data-view="water">С пролива</button>
+      <button data-view="pylon">Северный пилон</button>
+      <button data-view="nazimov">Мыс Назимова</button>
+      <button data-view="pospelovo">Поспелово</button>
+      <button data-view="top">Сверху (2ГИС)</button>
+    </div>
+
+    <div class="section-title">Слои модели</div>
+    <div class="layers">
+      <label><input type="checkbox" data-node="bridge" checked /> Мост</label>
+      <label><input type="checkbox" data-node="buildings" checked /> Здания</label>
+      <label><input type="checkbox" data-node="roads" checked /> Дороги</label>
+      <label><input type="checkbox" data-sub="trees" checked /> Деревья</label>
+      <label><input type="checkbox" data-sub="sea" checked /> Море</label>
+      <label><input type="checkbox" data-sub="terrain" checked /> Рельеф</label>
+    </div>
+
+    <div class="stats" id="stats">
+      Пролёт: 1103,2 м (проект 1104 м)<br/>
+      Пилоны: 320,9 м • Вант: 168<br/>
+      ЛКМ: вращение • ПКМ: сдвиг • Колесо: зум
+    </div>
+  </aside>
+
+  <div class="status-bar" id="status">Загрузка out/scene.glb...</div>
+
+  <div id="fallback">
+    <div class="box">
+      <h2 style="margin-top:0;font-size:17px;">Не удалось загрузить out/scene.glb</h2>
+      <p style="font-size:13px;color:#b8c7d6;line-height:1.5;">
+        Браузеры блокируют чтение соседних файлов при открытии через <code>file://</code>.
+        Запустите локальный сервер в папке проекта или выберите <code>out/scene.glb</code> вручную:
+      </p>
+      <code>python -m http.server 8765</code>
+      <input type="file" id="file-picker" accept=".glb,.gltf" style="margin-top:8px;" />
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const PRESETS = {
+      overview:  { pos: [-1750, 880, 1750],  target: [0, 70, 0] },
+      water:     { pos: [420, 38, 620],      target: [0, 125, 0] },
+      pylon:     { pos: [670, 240, -110],    target: [410, 150, -368] },
+      nazimov:   { pos: [1480, 420, -240],   target: [840, 50, -720] },
+      pospelovo: { pos: [-1680, 420, 40],    target: [-820, 45, 450] },
+      top:       { pos: [0, 4200, 1],        target: [0, 0, 0] }
+    };
+
+    const wrap = document.getElementById('canvas-wrap');
+    const statusEl = document.getElementById('status');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcbdce9);
+    scene.fog = new THREE.FogExp2(0xcbdce9, 0.00014);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 2, 16000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxDistance = 7500;
+    controls.minDistance = 25;
+    controls.maxPolarAngle = Math.PI * 0.495;
+
+    // Vladivostok coastal daylight
+    scene.add(new THREE.HemisphereLight(0xeef6ff, 0x3b4d3f, 0.85));
+    const sun = new THREE.DirectionalLight(0xfff5e4, 2.1);
+    sun.position.set(1600, 2400, 1200);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -1800;
+    sun.shadow.camera.right = 1800;
+    sun.shadow.camera.top = 1800;
+    sun.shadow.camera.bottom = -1800;
+    sun.shadow.camera.near = 200;
+    sun.shadow.camera.far = 6500;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    let modelRoot = null;
+    let animCam = null;
+
+    function setPreset(name, instant = false) {
+      const p = PRESETS[name];
+      if (!p) return;
+      document.querySelectorAll('.presets button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      if (instant) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        return;
+      }
+      animCam = {
+        t: 0,
+        p0: camera.position.clone(),
+        p1: new THREE.Vector3(...p.pos),
+        t0: controls.target.clone(),
+        t1: new THREE.Vector3(...p.target),
+      };
+    }
+    setPreset('overview', true);
+
+    function applyModel(gltf) {
+      if (modelRoot) scene.remove(modelRoot);
+      modelRoot = gltf.scene;
+      let meshCount = 0;
+      modelRoot.traverse(o => {
+        if (o.isMesh) {
+          meshCount++;
+          o.castShadow = o.name !== 'sea';
+          o.receiveShadow = true;
+          if (o.material && o.material.name === 'sea_water') {
+            o.material.depthWrite = false;
+          }
+        }
+      });
+      scene.add(modelRoot);
+      statusEl.textContent = `Загружено • объектов в сцене: ${meshCount}`;
+      document.getElementById('fallback').style.display = 'none';
+    }
+
+    const loader = new GLTFLoader();
+    loader.load(
+      'out/scene.glb',
+      applyModel,
+      ev => {
+        if (ev.total) statusEl.textContent = `Загрузка out/scene.glb (${Math.round(100 * ev.loaded / ev.total)}%)`;
+      },
+      err => {
+        console.warn(err);
+        statusEl.textContent = 'Ошибка загрузки out/scene.glb';
+        document.getElementById('fallback').style.display = 'flex';
+      }
+    );
+
+    document.getElementById('file-picker').addEventListener('change', ev => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loader.load(url, gltf => { applyModel(gltf); URL.revokeObjectURL(url); });
+    });
+
+    document.querySelectorAll('.presets button').forEach(btn => {
+      btn.addEventListener('click', () => setPreset(btn.dataset.view));
+    });
+
+    document.querySelectorAll('.layers input').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (!modelRoot) return;
+        const target = cb.dataset.node || cb.dataset.sub;
+        const node = modelRoot.getObjectByName(target);
+        if (node) node.visible = cb.checked;
+        if (target === 'terrain') {
+          const base = modelRoot.getObjectByName('base');
+          if (base) base.visible = cb.checked;
+        }
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (animCam) {
+        animCam.t = Math.min(1, animCam.t + dt * 1.9);
+        const s = animCam.t * animCam.t * (3 - 2 * animCam.t);
+        camera.position.lerpVectors(animCam.p0, animCam.p1, s);
+        controls.target.lerpVectors(animCam.t0, animCam.t1, s);
+        if (animCam.t >= 1) animCam = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
